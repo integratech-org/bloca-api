@@ -35,7 +35,7 @@ class UsersService:
         get_object_or_404(User, id=user_id).delete()
 
     def restore_user(self, user_id: int) -> None:
-        user = get_object_or_404(User.objects.deleted_set(), id=user_id)
+        user = get_object_or_404(User.objects.deleted_set(), id=user_id)  # pyright: ignore[reportAttributeAccessIssue]
         try:
             with transaction.atomic():
                 user.undelete()
