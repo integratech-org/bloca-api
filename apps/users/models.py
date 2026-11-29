@@ -26,8 +26,10 @@ class User(BaseModel, AbstractUser):  # pyright: ignore[reportIncompatibleVariab
         return self.email
 
     @property
+    def roles(self) -> list[str]:
+        return [r.get_name() for r in get_user_roles(user=self)]  # pyright: ignore[reportOptionalMemberAccess]
+
+    @property
     def role(self) -> str | None:
-        roles = get_user_roles(user=self)
-        if roles:
-            return roles[0].get_name()
-        return None
+        roles = self.roles
+        return roles[0] if roles else None
