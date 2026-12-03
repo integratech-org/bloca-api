@@ -18,9 +18,9 @@ class Telemetry(BaseModel):
     phase: PhaseEnum
     phase_elapsed_s: int = Field(ge=0)
     temp_c: float
-    power_w: float
-    pressure_mpa: float
-    height_mm: float
+    power_kw: float
+    pressure_psi: float
+    height_cm: float
 
 
 class TelemetryMessage(BaseModel):

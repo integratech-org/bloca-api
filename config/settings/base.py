@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "apps.edge",
     "apps.machines",
     "apps.users",
+    "apps.batches",
 ]
 
 MIDDLEWARE = [
