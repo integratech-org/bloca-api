@@ -4,8 +4,8 @@ from allauth.headless.contrib.ninja.security import x_session_token_auth
 from django.http import StreamingHttpResponse
 from django.shortcuts import aget_object_or_404
 from injector import inject
-from ninja import Query  # noqa: TC002
-from ninja.responses import Status
+from ninja import Query
+from ninja import Status
 from ninja.security import django_auth
 from ninja_extra import api_controller
 from ninja_extra import paginate
