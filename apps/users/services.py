@@ -1,4 +1,5 @@
 from allauth.account.models import EmailAddress
+from django.core.files.uploadedfile import UploadedFile  # noqa: TC002
 from django.db import IntegrityError
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -65,5 +66,31 @@ class UsersService:
         assign_role(user, payload.role)
 
         transaction.on_commit(lambda: send_verification_email.delay(email_address.pk))
+
+        return user
+
+    def upload_avatar(self, user_id: int, file: UploadedFile) -> User:
+        user = get_object_or_404(User, id=user_id)
+
+        allowed_types = ["image/jpeg", "image/jpg", "image/png", "image/webp"]
+        if file.content_type not in allowed_types:
+            raise HttpError(
+                400, "Invalid file type. Only JPEG, PNG, and WebP are allowed."
+            )
+
+        max_size = 5 * 1024 * 1024
+        if file.size and file.size > max_size:
+            raise HttpError(400, "File size exceeds 5MB limit.")
+
+        user.avatar = file
+        user.save()
+
+        return user
+
+    def delete_avatar(self, user_id: int) -> User:
+        user = get_object_or_404(User, id=user_id)
+
+        if user.avatar:
+            user.avatar.delete(save=True)
 
         return user
