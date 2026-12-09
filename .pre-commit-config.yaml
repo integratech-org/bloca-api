@@ -51,6 +51,7 @@ repos:
           - django-role-permissions
           - psycopg[binary]
           - pydantic
+          - Pillow
         args: [--ignore-missing-imports, --show-traceback]
 
   - repo: https://github.com/compilerla/conventional-pre-commit
