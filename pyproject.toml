@@ -45,6 +45,10 @@ plugins = ["mypy_django_plugin.main", "pydantic.mypy"]
 module = ["environ.*", "allauth.*", "softdelete.*", "rolepermissions.*"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+module = ["apps.users.models", "apps.machines.models"]
+disable_error_code = ["django-manager-missing"]
+
 [tool.django-stubs]
 django_settings_module = "config.settings.dev"
 

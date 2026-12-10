@@ -11,6 +11,8 @@ from ninja_extra.pagination import PaginatedResponseSchema
 from ninja_extra.searching import Searching
 from ninja_extra.searching import searching
 
+from apps.batches.schemas import BatchOut
+
 from .filters import UserFilterSchema  # noqa: TC001
 from .schemas import UserCreateIn
 from .schemas import UserCreateOut
@@ -64,3 +66,9 @@ class UsersController:
     def create_user(self, payload: UserCreateIn):
         user = self.users_service.create_user(payload)
         return Status(201, user)
+
+    @route.get("/{user_id}/batches/", response=PaginatedResponseSchema[BatchOut])
+    @paginate(PageNumberPaginationExtra, page_size=25)
+    @ordering(Ordering, ordering_fields=["started_at", "ended_at"])
+    def get_user_batches(self, user_id: int):
+        return self.users_service.get_user_batches(user_id)

@@ -5,6 +5,8 @@ from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
 from rolepermissions.roles import assign_role
 
+from apps.batches.models import Batch
+
 from .filters import UserFilterSchema  # noqa: TC001
 from .models import User
 from .schemas import UserCreateIn  # noqa: TC001
@@ -67,3 +69,7 @@ class UsersService:
         transaction.on_commit(lambda: send_verification_email.delay(email_address.pk))
 
         return user
+
+    def get_user_batches(self, user_id: int):
+        user = get_object_or_404(User, id=user_id)
+        return Batch.objects.filter(user=user, deleted_at__isnull=True)

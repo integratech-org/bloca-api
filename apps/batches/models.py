@@ -18,6 +18,13 @@ class Batch(BaseModel):
         on_delete=models.PROTECT,
         related_name="batches",
     )
+    user = models.ForeignKey(
+        "users.User",
+        on_delete=models.PROTECT,
+        related_name="batches",
+        null=True,
+        blank=True,
+    )
 
     status = models.CharField(max_length=10, choices=Status.choices)
     started_at = models.DateTimeField()
