@@ -1,4 +1,6 @@
 from datetime import datetime  # noqa: TC003
+from enum import StrEnum
+from uuid import UUID  # noqa: TC003
 
 from ninja import ModelSchema
 from ninja import Schema
@@ -60,3 +62,25 @@ class MachineIssueTokenOut(ModelSchema):
         fields = [
             "name",
         ]
+
+
+class MachineSelectStatus(StrEnum):
+    AVAILABLE = "available"
+    OCCUPIED = "occupied"
+    OFFLINE = "offline"
+
+
+class MachineSelectOut(ModelSchema):
+    status: MachineSelectStatus = Field(description="Current status of the machine")
+
+    class Meta:
+        model = Machine
+        fields = [
+            "id",
+            "name",
+            "site",
+        ]
+
+
+class ClaimMachineSessionIn(Schema):
+    id: UUID = Field(description="ID of the machine to claim a session for")

@@ -5,6 +5,7 @@ from collections.abc import AsyncGenerator  # noqa: TC003
 from uuid import UUID  # noqa: TC003
 
 from channels.layers import get_channel_layer
+from django.core.cache import cache
 from django.db import IntegrityError
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -12,11 +13,15 @@ from django.utils import timezone
 from ninja.errors import HttpError
 
 from apps.common.utils import hash_token
+from apps.edge.messages import MachineStatus
 from apps.machines.filters import MachineFilterSchema  # noqa: TC001
+from apps.users.models import User  # noqa: TC001
 
 from .models import Machine
-from .schemas import MachineCreateIn  # noqa: TC001
-from .schemas import MachineUpdateIn  # noqa: TC001
+from .models import MachineSession
+from .schemas import MachineCreateIn
+from .schemas import MachineSelectStatus
+from .schemas import MachineUpdateIn
 
 
 class MachineService:
@@ -25,6 +30,42 @@ class MachineService:
         if filters:
             return filters.filter(machines)
         return machines.filter(deleted_at__isnull=True)
+
+    def list_selectable_machines(self, operator: User):
+        machines = list(Machine.objects.only("id", "name", "site").order_by("name"))
+
+        occupied_ids = set(
+            MachineSession.objects.filter(
+                ended_at__isnull=True, expires_at__gt=timezone.now()
+            )
+            .exclude(operator=operator)
+            .values_list("machine_id", flat=True)
+        )
+
+        keys = {m.id: f"machine:{m.id}:heartbeat" for m in machines}
+        heartbeats = cache.get_many(keys.values())
+
+        for m in machines:
+            hb = heartbeats.get(keys[m.id])
+            if hb is None or hb.get("status") == MachineStatus.unknown:
+                m.status = MachineSelectStatus.OFFLINE
+            elif m.id in occupied_ids:
+                m.status = MachineSelectStatus.OCCUPIED
+            else:
+                m.status = MachineSelectStatus.AVAILABLE
+
+        return machines
+
+    def get_current_session(self, operator):
+        return {"message": "This endpoint is not implemented yet."}
+
+    def claim_machine_session(self, operator, machine_id: UUID):
+        return {"message": "This endpoint is not implemented yet."}
+
+    def end_machine_session(self, operator):
+        return MachineSession.objects.filter(
+            operator=operator, ended_at__isnull=True
+        ).update(ended_at=timezone.now())
 
     @transaction.atomic
     def create_machine(self, payload: MachineCreateIn) -> Machine:
@@ -35,6 +76,11 @@ class MachineService:
         )
         machine.token = token  # type: ignore[attr-defined]  # pyright: ignore[reportAttributeAccessIssue]
         return machine
+
+    def force_end_machine_session(self, machine_id: UUID):
+        return MachineSession.objects.filter(
+            machine_id=machine_id, ended_at__isnull=True
+        ).update(ended_at=timezone.now())
 
     def get_machine(self, machine_id: UUID) -> Machine:
         return get_object_or_404(Machine, id=machine_id)
