@@ -28,3 +28,24 @@ class TelemetryMessage(BaseModel):
 
     type: Literal["telemetry"] = "telemetry"
     payload: Telemetry
+
+
+class MachineStatus(StrEnum):
+    idle = "idle"
+    running = "running"
+    done = "done"
+    fault = "fault"
+    unknown = "unknown"  # edge-only: no fresh report from the ESP32
+
+
+class Heartbeat(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    status: MachineStatus
+
+
+class HeartbeatMessage(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    type: Literal["heartbeat"] = "heartbeat"
+    payload: Heartbeat

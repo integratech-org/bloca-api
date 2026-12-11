@@ -1,6 +1,8 @@
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
+from django.core.cache import cache
 from pydantic import ValidationError
 
+from .messages import HeartbeatMessage
 from .messages import TelemetryMessage
 
 
@@ -16,7 +18,23 @@ class EdgeConsumer(AsyncJsonWebsocketConsumer):
         await self.channel_layer.group_discard(self.group_name, self.channel_name)
 
     async def receive_json(self, content, **kwargs):
-        if content.get("type") == "telemetry":
+        if content.get("type") == "heartbeat":
+            try:
+                msg = HeartbeatMessage.model_validate(content)
+            except ValidationError as exc:
+                await self.send_json({"error": exc.errors()})
+                return
+
+            await cache.aset(
+                f"machine:{self.machine.id}:heartbeat",
+                msg.payload.model_dump(mode="json"),
+                timeout=15,
+            )
+            await self.channel_layer.group_send(
+                self.group_name,
+                {"type": "machine.heartbeat", "message": msg.model_dump()},
+            )
+        elif content.get("type") == "telemetry":
             try:
                 msg = TelemetryMessage.model_validate(content)
             except ValidationError as exc:
@@ -27,6 +45,9 @@ class EdgeConsumer(AsyncJsonWebsocketConsumer):
                 self.group_name,
                 {"type": "machine.telemetry", "message": msg.model_dump()},
             )
+
+    async def machine_heartbeat(self, event):
+        pass
 
     async def machine_telemetry(self, event):
         pass
