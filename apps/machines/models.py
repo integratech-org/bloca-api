@@ -1,11 +1,12 @@
 import uuid
 
+from django.conf import settings
 from django.db import models
 
 from apps.common.models import BaseModel
 
 
-class Machine(BaseModel):
+class Machine(BaseModel):  # type: ignore[django-manager-missing]
     class TokenStatus(models.TextChoices):
         ACTIVE = "active", "Active"
         REVOKED = "revoked", "Revoked"
@@ -54,3 +55,42 @@ class Machine(BaseModel):
 
     def __str__(self):
         return self.name
+
+
+class MachineSession(models.Model):
+    id = models.UUIDField(
+        default=uuid.uuid4,
+        unique=True,
+        primary_key=True,
+        editable=False,
+    )
+    machine = models.ForeignKey(
+        "machines.Machine",
+        on_delete=models.PROTECT,
+        related_name="sessions",
+    )
+    operator = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="machine_sessions",
+    )
+    started_at = models.DateTimeField(auto_now_add=True)
+    ended_at = models.DateTimeField(blank=True, null=True)
+    expires_at = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["machine"],
+                condition=models.Q(ended_at__isnull=True),
+                name="uniq_machine_session_alive",
+            ),
+            models.UniqueConstraint(
+                fields=["operator"],
+                condition=models.Q(ended_at__isnull=True),
+                name="uniq_operator_session_alive",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Session {self.id} for machine {self.machine.name} by operator {self.operator.username}"  # noqa: E501
