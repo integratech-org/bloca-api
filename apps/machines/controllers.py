@@ -27,6 +27,7 @@ from .schemas import MachineCreateOut
 from .schemas import MachineIssueTokenOut
 from .schemas import MachineOut
 from .schemas import MachineSelectOut
+from .schemas import MachineSessionOut
 from .schemas import MachineUpdateIn
 from .schemas import MachineUpdateOut
 from .services import MachineService  # noqa: TC001
@@ -56,23 +57,46 @@ class MachineController:
     def get_machines(self, filters: Query[MachineFilterSchema]):
         return self.machines_service.list_machines(filters)
 
-    @route.get("/selectable/", response=list[MachineSelectOut])
+    @route.get(
+        "/selectable/",
+        response=list[MachineSelectOut],
+        permissions=[HasPermission("operate_machine")],
+    )
     def get_selectable_machines(self, request):
         return self.machines_service.list_selectable_machines(operator=request.user)
 
-    @route.get("/session/")
-    def get_current_session(self):
-        return {"message": "This endpoint is not implemented yet."}
+    @route.get(
+        "/session/",
+        response={200: MachineSessionOut, 204: None},
+        permissions=[HasPermission("operate_machine")],
+    )
+    def get_current_session(self, request):
+        session = self.machines_service.get_current_session(operator=request.user)
+        if session:
+            return Status(200, session)
+        return Status(204, None)
 
-    @route.post("/session/", response={204: None})
+    @route.post(
+        "/session/",
+        response={200: MachineSessionOut},
+        permissions=[HasPermission("operate_machine")],
+    )
     def claim_machine_session(self, request, payload: ClaimMachineSessionIn):
-        return {"message": "This endpoint is not implemented yet."}
-
-    @route.delete("/session/", response={204: None})
-    def end_machine_session(self, request):
         return Status(
-            204, self.machines_service.end_machine_session(operator=request.user)
+            200,
+            self.machines_service.claim_machine_session(
+                request.user, payload.machine_id
+            ),
         )
+
+    @route.delete(
+        "/session/",
+        response={204: None},
+        permissions=[HasPermission("operate_machine")],
+    )
+    def end_machine_session(self, request):
+        self.machines_service.end_machine_session(operator=request.user)
+        return Status(204, None)
 
     @route.post(
         "/",
@@ -82,9 +106,14 @@ class MachineController:
     def create_machine(self, payload: MachineCreateIn):
         return Status(201, self.machines_service.create_machine(payload))
 
-    @route.delete("/{machine_id}/session/", response={204: None})
+    @route.delete(
+        "/{machine_id}/session/",
+        response={204: None},
+        permissions=[HasPermission("force_end_machine_session")],
+    )
     def force_end_machine_session(self, machine_id: UUID):
-        return Status(204, self.machines_service.force_end_machine_session(machine_id))
+        self.machines_service.force_end_machine_session(machine_id)
+        return Status(204, None)
 
     @route.get(
         "/{machine_id}/",

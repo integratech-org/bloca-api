@@ -82,5 +82,17 @@ class MachineSelectOut(ModelSchema):
         ]
 
 
+class MachineSessionOut(Schema):
+    id: UUID = Field(description="ID of the machine session")
+    machine_id: UUID = Field(
+        description="ID of the machine associated with the session"
+    )
+    machine_name: str = Field(
+        description="Name of the machine associated with the session"
+    )
+    started_at: datetime = Field(description="Timestamp when the session started")
+    expires_at: datetime = Field(description="Timestamp when the session expires")
+
+
 class ClaimMachineSessionIn(Schema):
-    id: UUID = Field(description="ID of the machine to claim a session for")
+    machine_id: UUID = Field(description="ID of the machine to claim a session for")
