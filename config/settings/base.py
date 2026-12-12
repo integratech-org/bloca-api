@@ -8,9 +8,11 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
+from datetime import timedelta
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -155,6 +157,17 @@ CACHES = {
 
 CELERY_BROKER_URL = env("REDIS_URL")
 CELERY_RESULT_BACKEND = env("REDIS_URL")
+
+
+CELERY_BEAT_SCHEDULE = {
+    "close-expired-machine-sessions": {
+        "task": "apps.machines.tasks.close_expired_machine_sessions",
+        "schedule": crontab(minute="*"),
+    },
+}
+# An operator's machine session expires this long after the last refresh.
+# The refresh comes from the machine's "running" heartbeat (see apps/edge/consumers.py).
+MACHINE_SESSION_TTL = timedelta(minutes=30)
 
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases

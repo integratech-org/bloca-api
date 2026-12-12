@@ -78,6 +78,21 @@ manage *args:
 
 
 # ==========================================
+# Celery
+# ==========================================
+
+# Run Celery worker to execute background tasks
+[group('celery')]
+celery-worker:
+  uv run celery -A config worker -l info
+
+# Run Celery beat to schedule periodic tasks
+[group('celery')]
+celery-beat:
+  uv run celery -A config beat -l info
+
+
+# ==========================================
 # Database commands
 # ==========================================
 

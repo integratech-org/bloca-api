@@ -1,8 +1,13 @@
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
+from django.conf import settings
 from django.core.cache import cache
+from django.utils import timezone
 from pydantic import ValidationError
 
+from apps.machines.models import MachineSession
+
 from .messages import HeartbeatMessage
+from .messages import MachineStatus
 from .messages import TelemetryMessage
 
 
@@ -30,6 +35,15 @@ class EdgeConsumer(AsyncJsonWebsocketConsumer):
                 msg.payload.model_dump(mode="json"),
                 timeout=15,
             )
+
+            # a running machine keep session machine alive
+            if msg.payload.status == MachineStatus.running:
+                await MachineSession.objects.filter(
+                    machine_id=self.machine.id,
+                    ended_at__isnull=True,
+                    expires_at__gt=timezone.now(),
+                ).aupdate(expires_at=timezone.now() + settings.MACHINE_SESSION_TTL)
+
             await self.channel_layer.group_send(
                 self.group_name,
                 {"type": "machine.heartbeat", "message": msg.model_dump()},

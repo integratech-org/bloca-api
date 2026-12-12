@@ -5,9 +5,12 @@ from collections.abc import AsyncGenerator  # noqa: TC003
 from uuid import UUID  # noqa: TC003
 
 from channels.layers import get_channel_layer
+from django.conf import settings
 from django.core.cache import cache
 from django.db import IntegrityError
 from django.db import transaction
+from django.db.models import F
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from ninja.errors import HttpError
@@ -32,7 +35,14 @@ class MachineService:
         return machines.filter(deleted_at__isnull=True)
 
     def list_selectable_machines(self, operator: User):
-        machines = list(Machine.objects.only("id", "name", "site").order_by("name"))
+        machines = list(
+            Machine.objects.filter(
+                revoked_at__isnull=True,
+                token_hash__isnull=False,
+            )
+            .only("id", "name", "site")
+            .order_by("name")
+        )
 
         occupied_ids = set(
             MachineSession.objects.filter(
@@ -56,16 +66,61 @@ class MachineService:
 
         return machines
 
-    def get_current_session(self, operator):
-        return {"message": "This endpoint is not implemented yet."}
+    def get_current_session(self, operator: User) -> MachineSession | None:
+        return (
+            MachineSession.objects.select_related("machine")
+            .filter(
+                operator=operator, ended_at__isnull=True, expires_at__gt=timezone.now()
+            )
+            .first()
+        )
 
-    def claim_machine_session(self, operator, machine_id: UUID):
-        return {"message": "This endpoint is not implemented yet."}
+    def claim_machine_session(self, operator: User, machine_id: UUID) -> MachineSession:
+        machine = Machine.objects.filter(
+            revoked_at__isnull=True,
+            token_hash__isnull=False,
+            pk=machine_id,
+        ).first()
+        if not machine:
+            raise HttpError(404, "Machine not found or token revoked.")
 
-    def end_machine_session(self, operator):
-        return MachineSession.objects.filter(
-            operator=operator, ended_at__isnull=True
-        ).update(ended_at=timezone.now())
+        try:
+            with transaction.atomic():
+                MachineSession.objects.filter(
+                    Q(machine=machine) | Q(operator=operator),
+                    ended_at__isnull=True,
+                    expires_at__lte=timezone.now(),
+                ).update(ended_at=F("expires_at"))
+
+                current = (
+                    MachineSession.objects.select_for_update()
+                    .filter(operator=operator, ended_at__isnull=True)
+                    .first()
+                )
+
+                if current:
+                    if current.machine_id == machine_id:  # pyright: ignore[reportAttributeAccessIssue]
+                        current.expires_at = (
+                            timezone.now() + settings.MACHINE_SESSION_TTL
+                        )
+                        current.save(update_fields=["expires_at"])
+                        return current
+
+                    current.ended_at = timezone.now()
+                    current.save(update_fields=["ended_at"])
+
+                return MachineSession.objects.create(
+                    machine=machine,
+                    operator=operator,
+                    expires_at=timezone.now() + settings.MACHINE_SESSION_TTL,
+                )
+        except IntegrityError:
+            raise HttpError(409, "Machine is already occupied.") from None
+
+    def end_machine_session(self, operator) -> None:
+        MachineSession.objects.filter(operator=operator, ended_at__isnull=True).update(
+            ended_at=timezone.now()
+        )
 
     @transaction.atomic
     def create_machine(self, payload: MachineCreateIn) -> Machine:
