@@ -52,4 +52,5 @@ class UserOut(ModelSchema):
             "is_active",
             "date_joined",
             "last_login",
+            "avatar",
         ]

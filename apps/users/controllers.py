@@ -1,5 +1,7 @@
 from injector import inject
-from ninja import Query  # noqa: TC002
+from ninja import File
+from ninja import Query
+from ninja.files import UploadedFile  # noqa: TC002
 from ninja.responses import Status
 from ninja_extra import api_controller
 from ninja_extra import paginate
@@ -64,3 +66,13 @@ class UsersController:
     def create_user(self, payload: UserCreateIn):
         user = self.users_service.create_user(payload)
         return Status(201, user)
+
+    @route.post("/{user_id}/avatar/", response={200: UserOut})
+    def upload_avatar(self, user_id: int, file: UploadedFile = File(...)):  # noqa: B008
+        user = self.users_service.upload_avatar(user_id, file)
+        return Status(200, user)
+
+    @route.delete("/{user_id}/avatar/", response={200: UserOut})
+    def delete_avatar(self, user_id: int):
+        user = self.users_service.delete_avatar(user_id)
+        return Status(200, user)
