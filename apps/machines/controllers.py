@@ -1,6 +1,5 @@
 from uuid import UUID  # noqa: TC003
 
-from allauth.headless.contrib.ninja.security import x_session_token_auth
 from django.http import StreamingHttpResponse
 from django.shortcuts import aget_object_or_404
 from injector import inject
@@ -17,6 +16,8 @@ from ninja_extra.pagination import PaginatedResponseSchema
 from ninja_extra.searching import Searching
 from ninja_extra.searching import searching
 
+from apps.common.schemas import ErrorOut
+from config.auth import x_session_token_auth
 from config.permissions import HasPermission
 
 from .filters import MachineFilterSchema  # noqa: TC001
@@ -37,6 +38,7 @@ from .services import MachineService  # noqa: TC001
     "/machines",
     tags=["Machines"],
     auth=[x_session_token_auth, django_auth],
+    use_unique_op_id=False,
 )
 class MachineController:
     @inject
@@ -63,7 +65,7 @@ class MachineController:
         permissions=[HasPermission("operate_machine")],
     )
     def get_selectable_machines(self, request):
-        return self.machines_service.list_selectable_machines(operator=request.user)
+        return self.machines_service.list_selectable_machines(operator=request.auth)
 
     @route.get(
         "/session/",
@@ -71,21 +73,21 @@ class MachineController:
         permissions=[HasPermission("operate_machine")],
     )
     def get_current_session(self, request):
-        session = self.machines_service.get_current_session(operator=request.user)
+        session = self.machines_service.get_current_session(operator=request.auth)
         if session:
             return Status(200, session)
         return Status(204, None)
 
     @route.post(
         "/session/",
-        response={200: MachineSessionOut},
+        response={200: MachineSessionOut, 404: ErrorOut, 409: ErrorOut},
         permissions=[HasPermission("operate_machine")],
     )
     def claim_machine_session(self, request, payload: ClaimMachineSessionIn):
         return Status(
             200,
             self.machines_service.claim_machine_session(
-                request.user, payload.machine_id
+                request.auth, payload.machine_id
             ),
         )
 
@@ -95,7 +97,7 @@ class MachineController:
         permissions=[HasPermission("operate_machine")],
     )
     def end_machine_session(self, request):
-        self.machines_service.end_machine_session(operator=request.user)
+        self.machines_service.end_machine_session(operator=request.auth)
         return Status(204, None)
 
     @route.post(
