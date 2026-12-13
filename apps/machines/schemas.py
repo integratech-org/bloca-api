@@ -93,6 +93,10 @@ class MachineSessionOut(Schema):
     started_at: datetime = Field(description="Timestamp when the session started")
     expires_at: datetime = Field(description="Timestamp when the session expires")
 
+    @staticmethod
+    def resolve_machine_name(obj):
+        return obj.machine.name
+
 
 class ClaimMachineSessionIn(Schema):
     machine_id: UUID = Field(description="ID of the machine to claim a session for")

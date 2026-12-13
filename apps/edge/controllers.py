@@ -17,6 +17,7 @@ from .services import EdgeService  # noqa: TC001
     "/edge",
     tags=["Edge"],
     auth=[machine_auth],
+    use_unique_op_id=False,
 )
 class EdgeController:
     @inject

@@ -1,6 +1,7 @@
 from injector import inject
 from ninja import Query  # noqa: TC002
 from ninja.responses import Status
+from ninja.security import django_auth
 from ninja_extra import api_controller
 from ninja_extra import paginate
 from ninja_extra import route
@@ -11,6 +12,8 @@ from ninja_extra.pagination import PaginatedResponseSchema
 from ninja_extra.searching import Searching
 from ninja_extra.searching import searching
 
+from config.auth import x_session_token_auth
+
 from .filters import UserFilterSchema  # noqa: TC001
 from .schemas import UserCreateIn
 from .schemas import UserCreateOut
@@ -18,7 +21,12 @@ from .schemas import UserOut
 from .services import UsersService  # noqa: TC001
 
 
-@api_controller("/users", tags=["Users"])
+@api_controller(
+    "/users",
+    tags=["Users"],
+    auth=[x_session_token_auth, django_auth],
+    use_unique_op_id=False,
+)
 class UsersController:
     @inject
     def __init__(self, users_service: UsersService):

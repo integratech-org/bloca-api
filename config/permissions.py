@@ -9,7 +9,7 @@ class HasRole(permissions.BasePermission):
         self.roles = roles
 
     def has_permission(self, request, controller):
-        return bool(request.user and has_role(request.user, list(self.roles)))
+        return bool(request.auth and has_role(request.auth, list(self.roles)))  # pyright: ignore[reportAttributeAccessIssue]
 
 
 class HasPermission(permissions.BasePermission):
@@ -17,7 +17,7 @@ class HasPermission(permissions.BasePermission):
         self.permission_name = permission_name
 
     def has_permission(self, request, controller):
-        return bool(request.user and has_permission(request.user, self.permission_name))
+        return bool(request.auth and has_permission(request.auth, self.permission_name))  # pyright: ignore[reportAttributeAccessIssue]
 
 
 class HasObjectPermission(permissions.BasePermission):
@@ -25,7 +25,7 @@ class HasObjectPermission(permissions.BasePermission):
         self.checker_name = checker_name
 
     def has_permission(self, request, controller):
-        return request.user.is_authenticated
+        return request.auth is not None  # pyright: ignore[reportAttributeAccessIssue]
 
     def has_object_permission(self, request, controller, obj):
-        return has_object_permission(self.checker_name, request.user, obj)
+        return has_object_permission(self.checker_name, request.auth, obj)  # pyright: ignore[reportAttributeAccessIssue]
