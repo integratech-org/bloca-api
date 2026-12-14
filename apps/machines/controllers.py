@@ -168,7 +168,7 @@ class MachineController:
         self.machines_service.revoke_token(machine_id)
         return Status(204, None)
 
-    @route.get("/{machine_id}/stream/", permissions=[HasPermission("stream_machine")])
+    @route.get("/{machine_id}/events/", permissions=[HasPermission("stream_machine")])
     async def stream(self, machine_id: UUID):
         machine = await aget_object_or_404(Machine, id=machine_id)
         res = StreamingHttpResponse(
