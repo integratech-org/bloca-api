@@ -1,9 +1,13 @@
+from io import BytesIO
+
 from allauth.account.models import EmailAddress
+from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import UploadedFile  # noqa: TC002
 from django.db import IntegrityError
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
+from PIL import Image
 from rolepermissions.roles import assign_role
 
 from .filters import UserFilterSchema  # noqa: TC001
@@ -82,8 +86,17 @@ class UsersService:
         if file.size and file.size > max_size:
             raise HttpError(400, "File size exceeds 5MB limit.")
 
-        user.avatar = file
-        user.save()
+        # Store old avatar for cleanup
+        old_avatar = user.avatar
+
+        # Process and save avatar
+        processed_file = self._process_avatar_image(file, user.id)
+        user.avatar.save(f"{user.id}.webp", processed_file, save=False)
+        user.save(update_fields=["avatar", "updated_at"])
+
+        # Clean up old avatar
+        if old_avatar:
+            old_avatar.delete(save=False)
 
         return user
 
@@ -94,3 +107,26 @@ class UsersService:
             user.avatar.delete(save=True)
 
         return user
+
+    def _process_avatar_image(self, file: UploadedFile, user_id: int) -> ContentFile:
+        img = Image.open(file)
+
+        # Convert to RGB if needed
+        if img.mode in ("RGBA", "LA", "P"):
+            background = Image.new("RGB", img.size, (255, 255, 255))
+            if img.mode == "RGBA":
+                background.paste(img, mask=img.split()[-1])
+            else:
+                background.paste(img)
+            img = background  # type: ignore[assignment]
+
+        # Resize
+        max_size = (512, 512)
+        img.thumbnail(max_size, Image.Resampling.LANCZOS)
+
+        # Convert to WebP
+        output = BytesIO()
+        img.save(output, format="WEBP", quality=85, optimize=True)
+        output.seek(0)
+
+        return ContentFile(output.read())
