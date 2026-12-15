@@ -40,6 +40,7 @@ class UserCreateOut(ModelSchema):
 
 class UserOut(ModelSchema):
     role: RoleEnum | None = None
+    avatar_url: str
 
     class Meta:
         model = User
@@ -52,5 +53,4 @@ class UserOut(ModelSchema):
             "is_active",
             "date_joined",
             "last_login",
-            "avatar",
         ]

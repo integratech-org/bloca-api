@@ -1,4 +1,5 @@
 from django.contrib.auth.models import AbstractUser
+from django.core.files.storage import default_storage
 from django.db import models
 from rolepermissions.roles import get_user_roles
 
@@ -33,3 +34,19 @@ class User(BaseModel, AbstractUser):  # pyright: ignore[reportIncompatibleVariab
     def role(self) -> str | None:
         roles = self.roles
         return roles[0] if roles else None
+
+    @property
+    def avatar_url(self) -> str:
+        if self.avatar:
+            return self.avatar.url
+
+        role_avatars = {
+            "system_admin": "avatars/defaults/system-admin-blocky.svg",
+            "admin": "avatars/defaults/admin-blocky.svg",
+            "operator": "avatars/defaults/operator-blocky.svg",
+        }
+
+        avatar_path = role_avatars.get(
+            self.role or "operator", role_avatars["operator"]
+        )
+        return default_storage.url(avatar_path)
