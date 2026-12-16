@@ -1,3 +1,4 @@
+import uuid
 from io import BytesIO
 
 from allauth.account.models import EmailAddress
@@ -8,6 +9,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
 from PIL import Image
+from PIL import ImageOps
 from rolepermissions.roles import assign_role
 
 from .filters import UserFilterSchema  # noqa: TC001
@@ -76,27 +78,21 @@ class UsersService:
     def upload_avatar(self, user_id: int, file: UploadedFile) -> User:
         user = get_object_or_404(User, id=user_id)
 
-        allowed_types = ["image/jpeg", "image/jpg", "image/png", "image/webp"]
-        if file.content_type not in allowed_types:
-            raise HttpError(
-                400, "Invalid file type. Only JPEG, PNG, and WebP are allowed."
-            )
+        img = ImageOps.exif_transpose(Image.open(file))
+        img = ImageOps.fit(img.convert("RGBA"), (512, 512), Image.Resampling.LANCZOS)
 
-        max_size = 5 * 1024 * 1024
-        if file.size and file.size > max_size:
-            raise HttpError(400, "File size exceeds 5MB limit.")
+        buffer = BytesIO()
+        img.save(buffer, format="WEBP", quality=85)
 
-        # Store old avatar for cleanup
-        old_avatar = user.avatar
+        old_name = user.avatar.name
 
-        # Process and save avatar
-        processed_file = self._process_avatar_image(file, user.id)
-        user.avatar.save(f"{user.id}.webp", processed_file, save=False)
+        user.avatar.save(
+            f"{uuid.uuid4()}.webp", ContentFile(buffer.getvalue()), save=False
+        )
         user.save(update_fields=["avatar", "updated_at"])
 
-        # Clean up old avatar
-        if old_avatar:
-            old_avatar.delete(save=False)
+        if old_name:
+            user.avatar.storage.delete(old_name)
 
         return user
 
@@ -107,26 +103,3 @@ class UsersService:
             user.avatar.delete(save=True)
 
         return user
-
-    def _process_avatar_image(self, file: UploadedFile, user_id: int) -> ContentFile:
-        img = Image.open(file)
-
-        # Convert to RGB if needed
-        if img.mode in ("RGBA", "LA", "P"):
-            background = Image.new("RGB", img.size, (255, 255, 255))
-            if img.mode == "RGBA":
-                background.paste(img, mask=img.split()[-1])
-            else:
-                background.paste(img)
-            img = background  # type: ignore[assignment]
-
-        # Resize
-        max_size = (512, 512)
-        img.thumbnail(max_size, Image.Resampling.LANCZOS)
-
-        # Convert to WebP
-        output = BytesIO()
-        img.save(output, format="WEBP", quality=85, optimize=True)
-        output.seek(0)
-
-        return ContentFile(output.read())

@@ -40,13 +40,13 @@ class UserCreateOut(ModelSchema):
 
 class UserOut(ModelSchema):
     role: RoleEnum | None = None
-    avatar_url: str
 
     class Meta:
         model = User
         fields = [
             "id",
             "email",
+            "avatar",
             "username",
             "first_name",
             "last_name",
