@@ -1,5 +1,6 @@
 from enum import StrEnum
 
+from django.core.files.storage import default_storage
 from ninja import ModelSchema
 from ninja import Schema
 from pydantic import EmailStr
@@ -40,13 +41,13 @@ class UserCreateOut(ModelSchema):
 
 class UserOut(ModelSchema):
     role: RoleEnum | None = None
+    avatar: str
 
     class Meta:
         model = User
         fields = [
             "id",
             "email",
-            "avatar",
             "username",
             "first_name",
             "last_name",
@@ -54,3 +55,11 @@ class UserOut(ModelSchema):
             "date_joined",
             "last_login",
         ]
+
+    @staticmethod
+    def resolve_avatar(obj):
+        if obj.avatar:
+            return obj.avatar.url
+
+        role = obj.role or "default"
+        return default_storage.url(f"avatars/defaults/{role}.webp")
