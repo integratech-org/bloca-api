@@ -96,7 +96,7 @@ class UsersService:
 
         return user
 
-    def delete_avatar(self, user_id: int) -> User:
+    def delete_avatar(self, user_id: int):
         user = get_object_or_404(User, id=user_id)
 
         if user.avatar:

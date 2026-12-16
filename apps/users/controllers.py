@@ -79,7 +79,7 @@ class UsersController:
     def upload_avatar(self, user_id: int, file: File[AvatarUpload]):
         return Status(200, self.users_service.upload_avatar(user_id, file))
 
-    @route.delete("/{user_id}/avatar/", response={200: UserOut})
+    @route.delete("/{user_id}/avatar/", response={204: None})
     def delete_avatar(self, user_id: int):
-        user = self.users_service.delete_avatar(user_id)
-        return Status(200, user)
+        self.users_service.delete_avatar(user_id)
+        return Status(204, None)
