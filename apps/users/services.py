@@ -1,8 +1,15 @@
+import uuid
+from io import BytesIO
+
 from allauth.account.models import EmailAddress
+from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import UploadedFile  # noqa: TC002
 from django.db import IntegrityError
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
+from PIL import Image
+from PIL import ImageOps
 from rolepermissions.roles import assign_role
 
 from .filters import UserFilterSchema  # noqa: TC001
@@ -65,5 +72,34 @@ class UsersService:
         assign_role(user, payload.role)
 
         transaction.on_commit(lambda: send_verification_email.delay(email_address.pk))
+
+        return user
+
+    def upload_avatar(self, user_id: int, file: UploadedFile) -> User:
+        user = get_object_or_404(User, id=user_id)
+
+        img = ImageOps.exif_transpose(Image.open(file))
+        img = ImageOps.fit(img.convert("RGBA"), (512, 512), Image.Resampling.LANCZOS)
+
+        buffer = BytesIO()
+        img.save(buffer, format="WEBP", quality=85)
+
+        old_name = user.avatar.name
+
+        user.avatar.save(
+            f"{uuid.uuid4()}.webp", ContentFile(buffer.getvalue()), save=False
+        )
+        user.save(update_fields=["avatar", "updated_at"])
+
+        if old_name:
+            user.avatar.storage.delete(old_name)
+
+        return user
+
+    def delete_avatar(self, user_id: int):
+        user = get_object_or_404(User, id=user_id)
+
+        if user.avatar:
+            user.avatar.delete(save=True)
 
         return user

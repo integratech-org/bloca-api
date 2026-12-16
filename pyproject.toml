@@ -17,6 +17,7 @@ dependencies = [
   "django-role-permissions>=3.2.0",
   "django-storages[s3]>=1.14.6",
   "gunicorn>=26.0.0",
+  "pillow>=11.2.0",
   "psycopg[binary]>=3.3.4",
   "uvicorn>=0.51.0",
   "uvicorn-worker>=0.4.0",
@@ -42,7 +43,7 @@ dev = [
 plugins = ["mypy_django_plugin.main", "pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["environ.*", "allauth.*", "softdelete.*", "rolepermissions.*"]
+module = ["environ.*", "allauth.*", "softdelete.*", "rolepermissions.*", "PIL.*"]
 ignore_missing_imports = true
 
 [tool.django-stubs]

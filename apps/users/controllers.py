@@ -1,4 +1,5 @@
 from injector import inject
+from ninja import File  # noqa: TC002
 from ninja import Query  # noqa: TC002
 from ninja.responses import Status
 from ninja.security import django_auth
@@ -19,6 +20,7 @@ from .schemas import UserCreateIn
 from .schemas import UserCreateOut
 from .schemas import UserOut
 from .services import UsersService  # noqa: TC001
+from .validators import AvatarUpload  # noqa: TC001
 
 
 @api_controller(
@@ -72,3 +74,12 @@ class UsersController:
     def create_user(self, payload: UserCreateIn):
         user = self.users_service.create_user(payload)
         return Status(201, user)
+
+    @route.post("/{user_id}/avatar/", response={200: UserOut})
+    def upload_avatar(self, user_id: int, file: File[AvatarUpload]):
+        return Status(200, self.users_service.upload_avatar(user_id, file))
+
+    @route.delete("/{user_id}/avatar/", response={204: None})
+    def delete_avatar(self, user_id: int):
+        self.users_service.delete_avatar(user_id)
+        return Status(204, None)

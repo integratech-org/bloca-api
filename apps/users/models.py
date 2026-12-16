@@ -10,7 +10,7 @@ from .managers import CustomUserManager
 class User(BaseModel, AbstractUser):  # pyright: ignore[reportIncompatibleVariableOverride]
     email = models.EmailField(unique=True, null=False, blank=False)
     phone_number = models.CharField(max_length=15, blank=True)
-    avatar_url = models.URLField(blank=True)
+    avatar = models.ImageField(upload_to="avatars/", blank=True, null=True)
 
     address_line = models.CharField(max_length=255, blank=True)
     barangay = models.CharField(max_length=100, blank=True)

@@ -13,7 +13,6 @@ class UserFactory(DjangoModelFactory):
 
     email = Faker("email", domain="gmail.com")
     username = LazyAttribute(lambda o: o.email)
-    avatar_url = Faker("image_url")
     first_name = Faker("first_name")
     last_name = Faker("last_name")
     phone_number = Faker("numerify", text="+639#########")
