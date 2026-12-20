@@ -1,9 +1,12 @@
 import asyncio
 import json
 import secrets
+import uuid
 from collections.abc import AsyncGenerator  # noqa: TC003
-from uuid import UUID  # noqa: TC003
+from typing import Literal
+from uuid import UUID
 
+from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.conf import settings
 from django.core.cache import cache
@@ -17,6 +20,8 @@ from ninja.errors import HttpError
 
 from apps.common.utils import hash_token
 from apps.edge.messages import MachineStatus
+from apps.edge.messages import StartCommand
+from apps.edge.messages import StopCommand
 from apps.machines.filters import MachineFilterSchema  # noqa: TC001
 from apps.users.models import User  # noqa: TC001
 
@@ -172,6 +177,53 @@ class MachineService:
         machine.token_hash = None
         machine.revoked_at = timezone.now()
         machine.save(update_fields=["token_hash", "revoked_at", "updated_at"])
+
+    def send_command(
+        self,
+        operator: User,
+        machine_id: UUID,
+        command_type: Literal["start", "stop"],
+        ldpe_pct: float | None = None,
+    ):
+        machine = Machine.objects.filter(
+            revoked_at__isnull=True,
+            token_hash__isnull=False,
+            pk=machine_id,
+        ).first()
+        if not machine:
+            raise HttpError(404, "Machine not found or token revoked.")
+
+        if not MachineSession.objects.filter(
+            machine=machine,
+            operator=operator,
+            ended_at__isnull=True,
+            expires_at__gt=timezone.now(),
+        ).exists():
+            raise HttpError(403, "You do not have an active session for this machine.")
+
+        heartbeat = cache.get(f"machine:{machine_id}:heartbeat")
+        if heartbeat is None:
+            raise HttpError(409, "Machine is offline.")
+
+        status = heartbeat.get("status")
+        if command_type == "start":
+            if status not in (MachineStatus.done, MachineStatus.idle):
+                raise HttpError(409, f"Cannot start while machine is {status}.")
+            if ldpe_pct is None:
+                raise HttpError(422, "ldpe_pct is required for start.")
+            cmd = StartCommand(command_id=str(uuid.uuid4()), ldpe_pct=ldpe_pct)  # type: ignore[assignment]
+        else:
+            if status not in (MachineStatus.running, MachineStatus.unknown):
+                raise HttpError(409, f"Cannot stop while machine is {status}.")
+            cmd = StopCommand(command_id=str(uuid.uuid4()))  # type: ignore[assignment]
+
+        layer = get_channel_layer()
+        assert layer is not None, "CHANNEL_LAYERS is not configured"
+        async_to_sync(layer.group_send)(
+            f"machine_cmd_{machine_id}",
+            {"type": "machine.command", "message": cmd.model_dump()},
+        )
+        return cmd.command_id
 
     async def stream_events(self, machine_id: UUID) -> AsyncGenerator[str]:
         layer = get_channel_layer()

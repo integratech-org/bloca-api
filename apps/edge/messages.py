@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel
 from pydantic import ConfigDict
 from pydantic import Field
+from pydantic import field_validator
 
 
 class PhaseEnum(StrEnum):
@@ -49,3 +50,43 @@ class HeartbeatMessage(BaseModel):
 
     type: Literal["heartbeat"] = "heartbeat"
     payload: Heartbeat
+
+
+LDPE_RATIO = {30.0, 40.0, 50.0, 60.0, 70.0, 80.0}
+
+
+class StartCommand(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    command_id: str
+    type: Literal["start"] = "start"
+    ldpe_pct: float
+
+    @field_validator("ldpe_pct")
+    @classmethod
+    def validate_ldpe_pct(cls, v: float) -> float:
+        if v not in LDPE_RATIO:
+            raise ValueError(f"ldpe_pct must be one of {sorted(LDPE_RATIO)}")  # noqa: TRY003, EM102
+        return v
+
+
+class StopCommand(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    command_id: str
+    type: Literal["stop"] = "stop"
+
+
+class CommandAck(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    command_id: str
+    success: bool
+    message: str | None = None
+
+
+class CommandAckMessage(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    type: Literal["command_ack"] = "command_ack"
+    payload: CommandAck
