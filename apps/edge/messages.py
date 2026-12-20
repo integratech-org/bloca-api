@@ -8,9 +8,11 @@ from pydantic import field_validator
 
 
 class PhaseEnum(StrEnum):
+    shredding = "shredding"
     heating = "heating"
     compression = "compression"
     cooling = "cooling"
+    validating = "validating"
 
 
 class Telemetry(BaseModel):

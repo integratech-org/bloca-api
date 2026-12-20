@@ -6,6 +6,7 @@ from pydantic import ValidationError
 
 from apps.machines.models import MachineSession
 
+from .messages import CommandAckMessage
 from .messages import HeartbeatMessage
 from .messages import MachineStatus
 from .messages import TelemetryMessage
@@ -70,6 +71,17 @@ class EdgeConsumer(AsyncJsonWebsocketConsumer):
                 self.machine_group_name,
                 {"type": "machine.telemetry", "message": msg.model_dump()},
             )
+        elif content.get("type") == "command_ack":
+            try:
+                msg = CommandAckMessage.model_validate(content)
+            except ValidationError as exc:
+                await self.send_json({"error": exc.errors()})
+                return
+
+            await self.channel_layer.group_send(
+                self.machine_group_name,
+                {"type": "machine.command_ack", "message": msg.model_dump()},
+            )
 
     async def machine_heartbeat(self, event):
         pass
@@ -79,3 +91,6 @@ class EdgeConsumer(AsyncJsonWebsocketConsumer):
 
     async def machine_command(self, event):
         await self.send_json(event["message"])
+
+    async def machine_command_ack(self, event):
+        pass
