@@ -5,6 +5,9 @@ from uuid import UUID  # noqa: TC003
 from ninja import ModelSchema
 from ninja import Schema
 from pydantic import Field
+from pydantic import field_validator
+
+from apps.edge.messages import LDPE_RATIO
 
 from .models import Machine
 
@@ -100,3 +103,18 @@ class MachineSessionOut(Schema):
 
 class ClaimMachineSessionIn(Schema):
     machine_id: UUID = Field(description="ID of the machine to claim a session for")
+
+
+class StartCommandIn(Schema):
+    ldpe_pct: float
+
+    @field_validator("ldpe_pct")
+    @classmethod
+    def validate_ldpe_pct(cls, v: float) -> float:
+        if v not in LDPE_RATIO:
+            raise ValueError(f"ldpe_pct must be one of {sorted(LDPE_RATIO)}")  # noqa: TRY003, EM102
+        return v
+
+
+class CommandOut(Schema):
+    command_id: UUID

@@ -23,6 +23,7 @@ from config.permissions import HasPermission
 from .filters import MachineFilterSchema  # noqa: TC001
 from .models import Machine
 from .schemas import ClaimMachineSessionIn
+from .schemas import CommandOut
 from .schemas import MachineCreateIn
 from .schemas import MachineCreateOut
 from .schemas import MachineIssueTokenOut
@@ -31,6 +32,7 @@ from .schemas import MachineSelectOut
 from .schemas import MachineSessionOut
 from .schemas import MachineUpdateIn
 from .schemas import MachineUpdateOut
+from .schemas import StartCommandIn
 from .services import MachineService  # noqa: TC001
 
 
@@ -167,6 +169,37 @@ class MachineController:
     def revoke_token(self, machine_id: UUID):
         self.machines_service.revoke_token(machine_id)
         return Status(204, None)
+
+    @route.post(
+        "/{machine_id}/commands/start/",
+        response={202: CommandOut, 403: ErrorOut, 404: ErrorOut, 409: ErrorOut},
+        permissions=[HasPermission("operate_machine")],
+    )
+    def start_machine(self, request, machine_id: UUID, payload: StartCommandIn):
+        return Status(
+            204,
+            self.machines_service.send_command(
+                operator=request.auth,
+                machine_id=machine_id,
+                command_type="start",
+                ldpe_pct=payload.ldpe_pct,
+            ),
+        )
+
+    @route.post(
+        "/{machine_id}/commands/stop/",
+        response={202: CommandOut, 403: ErrorOut, 404: ErrorOut, 409: ErrorOut},
+        permissions=[HasPermission("operate_machine")],
+    )
+    def stop_machine(self, request, machine_id: UUID):
+        return Status(
+            204,
+            self.machines_service.send_command(
+                operator=request.auth,
+                machine_id=machine_id,
+                command_type="stop",
+            ),
+        )
 
     @route.get("/{machine_id}/events/", permissions=[HasPermission("stream_machine")])
     async def stream(self, machine_id: UUID):

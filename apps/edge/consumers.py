@@ -14,13 +14,24 @@ from .messages import TelemetryMessage
 class EdgeConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
         self.machine = self.scope["machine"]  # pyright: ignore[reportGeneralTypeIssues]
-        self.group_name = f"machine_{self.machine.id}"
+        self.machine_group_name = f"machine_{self.machine.id}"  # only for SSE
+        self.machine_cmd_group_name = (
+            f"machine_cmd_{self.machine.id}"  # commands, edge only
+        )
 
-        await self.channel_layer.group_add(self.group_name, self.channel_name)
+        await self.channel_layer.group_add(self.machine_group_name, self.channel_name)
+        await self.channel_layer.group_add(
+            self.machine_cmd_group_name, self.channel_name
+        )
         await self.accept()
 
     async def disconnect(self, code):
-        await self.channel_layer.group_discard(self.group_name, self.channel_name)
+        await self.channel_layer.group_discard(
+            self.machine_group_name, self.channel_name
+        )
+        await self.channel_layer.group_discard(
+            self.machine_cmd_group_name, self.channel_name
+        )
 
     async def receive_json(self, content, **kwargs):
         if content.get("type") == "heartbeat":
@@ -45,7 +56,7 @@ class EdgeConsumer(AsyncJsonWebsocketConsumer):
                 ).aupdate(expires_at=timezone.now() + settings.MACHINE_SESSION_TTL)
 
             await self.channel_layer.group_send(
-                self.group_name,
+                self.machine_group_name,
                 {"type": "machine.heartbeat", "message": msg.model_dump()},
             )
         elif content.get("type") == "telemetry":
@@ -56,7 +67,7 @@ class EdgeConsumer(AsyncJsonWebsocketConsumer):
                 return
 
             await self.channel_layer.group_send(
-                self.group_name,
+                self.machine_group_name,
                 {"type": "machine.telemetry", "message": msg.model_dump()},
             )
 
@@ -65,3 +76,6 @@ class EdgeConsumer(AsyncJsonWebsocketConsumer):
 
     async def machine_telemetry(self, event):
         pass
+
+    async def machine_command(self, event):
+        await self.send_json(event["message"])
