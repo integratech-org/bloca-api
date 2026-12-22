@@ -44,11 +44,20 @@ class MeOut(Schema):
 
     @staticmethod
     def resolve_full_name(obj):
-        return f"{obj.first_name} {obj.last_name}".strip()
+        return obj.get_full_name()
 
     @staticmethod
     def resolve_user_permissions(obj):
         return sorted(obj.get_all_permissions())
+
+
+class MeUpdateIn(Schema):
+    address_line: str = Field("", max_length=255, description="Address line")
+    barangay: str = Field("", max_length=100, description="Barangay")
+    city_municipality: str = Field(
+        "", max_length=100, description="City or municipality"
+    )
+    province: str = Field("", max_length=100, description="Province")
 
 
 class RoleEnum(StrEnum):
