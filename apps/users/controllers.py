@@ -16,6 +16,7 @@ from ninja_extra.searching import searching
 from config.auth import x_session_token_auth
 
 from .filters import UserFilterSchema  # noqa: TC001
+from .schemas import MeOut
 from .schemas import UserCreateIn
 from .schemas import UserCreateOut
 from .schemas import UserOut
@@ -45,6 +46,10 @@ class UsersController:
     )
     def get_users(self, filters: Query[UserFilterSchema]):
         return self.users_service.list_users(filters)
+
+    @route.get("/me/", response={200: MeOut})
+    def get_me(self, request):
+        return request.auth
 
     @route.get("/{user_id}/", response={200: UserOut})
     def get_user(self, user_id: int):

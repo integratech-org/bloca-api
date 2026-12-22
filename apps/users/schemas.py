@@ -10,6 +10,47 @@ from pydantic import field_validator
 from .models import User
 
 
+class GroupOut(Schema):
+    id: int
+    name: str
+
+
+class MeOut(Schema):
+    id: int
+    username: str
+    email: str
+    phone_number: str | None
+    avatar: str | None
+    first_name: str
+    last_name: str
+    full_name: str
+    address_line: str | None
+    barangay: str | None
+    city_municipality: str | None
+    province: str | None
+    is_superuser: bool
+    is_staff: bool
+    is_active: bool
+    groups: list[GroupOut]
+    user_permissions: list[str]
+
+    @staticmethod
+    def resolve_avatar(obj):
+        if obj.avatar:
+            return obj.avatar.url
+
+        role = obj.role or "default"
+        return default_storage.url(f"avatars/defaults/{role}.webp")
+
+    @staticmethod
+    def resolve_full_name(obj):
+        return f"{obj.first_name} {obj.last_name}".strip()
+
+    @staticmethod
+    def resolve_user_permissions(obj):
+        return sorted(obj.get_all_permissions())
+
+
 class RoleEnum(StrEnum):
     SYSTEM_ADMIN = "system_admin"
     ADMIN = "admin"
