@@ -17,6 +17,7 @@ from config.auth import x_session_token_auth
 
 from .filters import UserFilterSchema  # noqa: TC001
 from .schemas import MeOut
+from .schemas import MeUpdateIn
 from .schemas import UserCreateIn
 from .schemas import UserCreateOut
 from .schemas import UserOut
@@ -50,6 +51,10 @@ class UsersController:
     @route.get("/me/", response={200: MeOut})
     def get_me(self, request):
         return request.auth
+
+    @route.patch("/me/", response={200: MeOut})
+    def update_me(self, request, payload: MeUpdateIn):
+        return self.users_service.update_me(request.auth, payload)
 
     @route.get("/{user_id}/", response={200: UserOut})
     def get_user(self, user_id: int):

@@ -14,6 +14,7 @@ from rolepermissions.roles import assign_role
 
 from .filters import UserFilterSchema  # noqa: TC001
 from .models import User
+from .schemas import MeUpdateIn  # noqa: TC001
 from .schemas import UserCreateIn  # noqa: TC001
 from .tasks import send_verification_email
 
@@ -24,6 +25,20 @@ class UsersService:
         if filters:
             return filters.filter(users)
         return users.filter(deleted_at__isnull=True)
+
+    def update_me(self, user: User, payload: MeUpdateIn) -> User:
+        for attr, value in payload.dict().items():
+            setattr(user, attr, value)
+        user.save(
+            update_fields=[
+                "address_line",
+                "barangay",
+                "city_municipality",
+                "province",
+                "updated_at",
+            ]
+        )
+        return user
 
     def get_user(self, user_id: int) -> User:
         return get_object_or_404(User, id=user_id)
