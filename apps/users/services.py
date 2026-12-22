@@ -40,6 +40,31 @@ class UsersService:
         )
         return user
 
+    def upload_me_avatar(self, user: User, file: UploadedFile) -> User:
+        img = ImageOps.exif_transpose(Image.open(file))
+        img = ImageOps.fit(img.convert("RGBA"), (512, 512), Image.Resampling.LANCZOS)
+
+        buffer = BytesIO()
+        img.save(buffer, format="WEBP", quality=85)
+
+        old_name = user.avatar.name
+
+        user.avatar.save(
+            f"{uuid.uuid4()}.webp", ContentFile(buffer.getvalue()), save=False
+        )
+        user.save(update_fields=["avatar", "updated_at"])
+
+        if old_name:
+            user.avatar.storage.delete(old_name)
+
+        return user
+
+    def delete_me_avatar(self, user: User) -> User:
+        if user.avatar:
+            user.avatar.delete(save=True)
+
+        return user
+
     def get_user(self, user_id: int) -> User:
         return get_object_or_404(User, id=user_id)
 

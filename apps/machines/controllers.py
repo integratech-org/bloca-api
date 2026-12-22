@@ -177,7 +177,7 @@ class MachineController:
     )
     def start_machine(self, request, machine_id: UUID, payload: StartCommandIn):
         return Status(
-            204,
+            202,
             self.machines_service.send_command(
                 operator=request.auth,
                 machine_id=machine_id,
@@ -193,7 +193,7 @@ class MachineController:
     )
     def stop_machine(self, request, machine_id: UUID):
         return Status(
-            204,
+            202,
             self.machines_service.send_command(
                 operator=request.auth,
                 machine_id=machine_id,

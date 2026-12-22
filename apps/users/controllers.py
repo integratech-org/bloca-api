@@ -50,15 +50,23 @@ class UsersController:
 
     @route.get("/me/", response={200: MeOut})
     def get_me(self, request):
-        return request.auth
+        return Status(200, request.auth)
 
     @route.patch("/me/", response={200: MeOut})
     def update_me(self, request, payload: MeUpdateIn):
-        return self.users_service.update_me(request.auth, payload)
+        return Status(200, self.users_service.update_me(request.auth, payload))
+
+    @route.post("/me/avatar/", response={200: MeOut})
+    def upload_me_avatar(self, request, file: File[AvatarUpload]):
+        return Status(200, self.users_service.upload_me_avatar(request.auth, file))
+
+    @route.delete("/me/avatar/", response={200: None})
+    def delete_me_avatar(self, request):
+        return Status(200, self.users_service.delete_me_avatar(request.auth))
 
     @route.get("/{user_id}/", response={200: UserOut})
     def get_user(self, user_id: int):
-        return self.users_service.get_user(user_id)
+        return Status(200, self.users_service.get_user(user_id))
 
     @route.post("/{user_id}/disable/", response={204: None})
     def disable_user(self, user_id: int):
