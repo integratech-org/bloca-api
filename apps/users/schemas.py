@@ -10,6 +10,12 @@ from pydantic import field_validator
 from .models import User
 
 
+class RoleEnum(StrEnum):
+    SYSTEM_ADMIN = "system_admin"
+    ADMIN = "admin"
+    OPERATOR = "operator"
+
+
 class GroupOut(Schema):
     id: int
     name: str
@@ -19,6 +25,7 @@ class MeOut(Schema):
     id: int
     username: str
     email: str
+    role: RoleEnum | None
     phone_number: str | None
     avatar: str | None
     first_name: str
@@ -58,12 +65,6 @@ class MeUpdateIn(Schema):
         "", max_length=100, description="City or municipality"
     )
     province: str = Field("", max_length=100, description="Province")
-
-
-class RoleEnum(StrEnum):
-    SYSTEM_ADMIN = "system_admin"
-    ADMIN = "admin"
-    OPERATOR = "operator"
 
 
 class UserCreateIn(Schema):
