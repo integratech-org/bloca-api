@@ -17,7 +17,6 @@ class SystemAdmin(AbstractUserRole):
         "issue_machine_token": True,
         "revoke_machine_token": True,
         "stream_machine": True,
-        "operate_machine": True,
         "force_end_machine_session": True,
     }
 
@@ -28,5 +27,7 @@ class Admin(AbstractUserRole):
 
 class Operator(AbstractUserRole):
     available_permissions = {  # type: ignore[var-annotated]
-        "operate_machine": True
+        "claim_machine": True,
+        "start_machine": True,
+        "stop_machine": True,
     }

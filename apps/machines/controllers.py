@@ -64,7 +64,7 @@ class MachineController:
     @route.get(
         "/selectable/",
         response=list[MachineSelectOut],
-        permissions=[HasPermission("operate_machine")],
+        permissions=[HasPermission("claim_machine")],
     )
     def get_selectable_machines(self, request):
         return self.machines_service.list_selectable_machines(operator=request.auth)
@@ -72,7 +72,7 @@ class MachineController:
     @route.get(
         "/session/",
         response={200: MachineSessionOut, 204: None},
-        permissions=[HasPermission("operate_machine")],
+        permissions=[HasPermission("claim_machine")],
     )
     def get_current_session(self, request):
         session = self.machines_service.get_current_session(operator=request.auth)
@@ -83,7 +83,7 @@ class MachineController:
     @route.post(
         "/session/",
         response={200: MachineSessionOut, 404: ErrorOut, 409: ErrorOut},
-        permissions=[HasPermission("operate_machine")],
+        permissions=[HasPermission("claim_machine")],
     )
     def claim_machine_session(self, request, payload: ClaimMachineSessionIn):
         return Status(
@@ -96,7 +96,7 @@ class MachineController:
     @route.delete(
         "/session/",
         response={204: None},
-        permissions=[HasPermission("operate_machine")],
+        permissions=[HasPermission("claim_machine")],
     )
     def end_machine_session(self, request):
         self.machines_service.end_machine_session(operator=request.auth)
@@ -173,7 +173,7 @@ class MachineController:
     @route.post(
         "/{machine_id}/commands/start/",
         response={202: CommandOut, 403: ErrorOut, 404: ErrorOut, 409: ErrorOut},
-        permissions=[HasPermission("operate_machine")],
+        permissions=[HasPermission("start_machine")],
     )
     def start_machine(self, request, machine_id: UUID, payload: StartCommandIn):
         return Status(
@@ -189,7 +189,7 @@ class MachineController:
     @route.post(
         "/{machine_id}/commands/stop/",
         response={202: CommandOut, 403: ErrorOut, 404: ErrorOut, 409: ErrorOut},
-        permissions=[HasPermission("operate_machine")],
+        permissions=[HasPermission("stop_machine")],
     )
     def stop_machine(self, request, machine_id: UUID):
         return Status(
