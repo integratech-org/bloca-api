@@ -31,8 +31,10 @@ class Machine(BaseModel):  # type: ignore[django-manager-missing]
             ("issue_machine_token", "Can issue machine token"),
             ("revoke_machine_token", "Can revoke machine token"),
             ("stream_machine", "Can stream machine events"),
-            ("operate_machine", "Can claim or operate machines"),
             ("force_end_machine_session", "Can force end machine session"),
+            ("claim_machine", "Can claim machine session"),
+            ("start_machine", "Can start machine"),
+            ("stop_machine", "Can stop machine"),
         ]
         constraints = [
             models.UniqueConstraint(
