@@ -22,8 +22,12 @@ class User(BaseModel, AbstractUser):  # pyright: ignore[reportIncompatibleVariab
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["username", "first_name", "last_name"]
 
-    def __str__(self):
-        return self.email
+    class Meta(BaseModel.Meta, AbstractUser.Meta):
+        permissions = [
+            ("disable_user", "Can disable user"),
+            ("enable_user", "Can enable user"),
+            ("restore_user", "Can restore deleted user"),
+        ]
 
     @property
     def roles(self) -> list[str]:
@@ -33,3 +37,6 @@ class User(BaseModel, AbstractUser):  # pyright: ignore[reportIncompatibleVariab
     def role(self) -> str | None:
         roles = self.roles
         return roles[0] if roles else None
+
+    def __str__(self):
+        return self.email

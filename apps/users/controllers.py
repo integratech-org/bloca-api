@@ -14,6 +14,7 @@ from ninja_extra.searching import Searching
 from ninja_extra.searching import searching
 
 from config.auth import x_session_token_auth
+from config.permissions import HasPermission
 
 from .filters import UserFilterSchema  # noqa: TC001
 from .schemas import MeOut
@@ -36,7 +37,11 @@ class UsersController:
     def __init__(self, users_service: UsersService):
         self.users_service = users_service
 
-    @route.get("/", response=PaginatedResponseSchema[UserOut])
+    @route.get(
+        "/",
+        response=PaginatedResponseSchema[UserOut],
+        permissions=[HasPermission("view_user")],
+    )
     @paginate(PageNumberPaginationExtra, page_size=25)
     @ordering(
         Ordering,
@@ -64,40 +69,66 @@ class UsersController:
     def delete_me_avatar(self, request):
         return Status(200, self.users_service.delete_me_avatar(request.auth))
 
-    @route.get("/{user_id}/", response={200: UserOut})
+    @route.get(
+        "/{user_id}/", response={200: UserOut}, permissions=[HasPermission("view_user")]
+    )
     def get_user(self, user_id: int):
         return Status(200, self.users_service.get_user(user_id))
 
-    @route.post("/{user_id}/disable/", response={204: None})
+    @route.post(
+        "/{user_id}/disable/",
+        response={204: None},
+        permissions=[HasPermission("disable_user")],
+    )
     def disable_user(self, user_id: int):
         self.users_service.disable_user(user_id)
         return Status(204, None)
 
-    @route.post("/{user_id}/enable/", response={204: None})
+    @route.post(
+        "/{user_id}/enable/",
+        response={204: None},
+        permissions=[HasPermission("enable_user")],
+    )
     def enable_user(self, user_id: int):
         self.users_service.enable_user(user_id)
         return Status(204, None)
 
-    @route.delete("/{user_id}/", response={204: None})
+    @route.delete(
+        "/{user_id}/", response={204: None}, permissions=[HasPermission("delete_user")]
+    )
     def delete_user(self, user_id: int):
         self.users_service.delete_user(user_id)
         return Status(204, None)
 
-    @route.post("/{user_id}/restore/", response={204: None})
+    @route.post(
+        "/{user_id}/restore/",
+        response={204: None},
+        permissions=[HasPermission("restore_user")],
+    )
     def restore_user(self, user_id: int):
         self.users_service.restore_user(user_id)
         return Status(204, None)
 
-    @route.post("/", response={201: UserCreateOut})
+    @route.post(
+        "/", response={201: UserCreateOut}, permissions=[HasPermission("add_user")]
+    )
     def create_user(self, payload: UserCreateIn):
         user = self.users_service.create_user(payload)
         return Status(201, user)
 
-    @route.post("/{user_id}/avatar/", response={200: UserOut})
+    @route.post(
+        "/{user_id}/avatar/",
+        response={200: UserOut},
+        permissions=[HasPermission("change_user")],
+    )
     def upload_avatar(self, user_id: int, file: File[AvatarUpload]):
         return Status(200, self.users_service.upload_avatar(user_id, file))
 
-    @route.delete("/{user_id}/avatar/", response={204: None})
+    @route.delete(
+        "/{user_id}/avatar/",
+        response={204: None},
+        permissions=[HasPermission("change_user")],
+    )
     def delete_avatar(self, user_id: int):
         self.users_service.delete_avatar(user_id)
         return Status(204, None)

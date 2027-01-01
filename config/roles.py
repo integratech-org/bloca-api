@@ -8,6 +8,9 @@ class SystemAdmin(AbstractUserRole):
         "change_user": True,
         "delete_user": True,
         "view_user": True,
+        "disable_user": True,
+        "enable_user": True,
+        "restore_user": True,
         # machines
         "add_machine": True,
         "change_machine": True,
